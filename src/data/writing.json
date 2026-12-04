@@ -1,8 +1,14 @@
 {
   "source": "https://polymerist.substack.com/feed",
   "mode": "feed",
-  "checkedAt": "2026-11-15",
+  "checkedAt": "2026-12-04",
   "items": [
+    {
+      "title": "How I’m Using AI Right Now",
+      "url": "https://polymerist.substack.com/p/how-im-using-ai-right-now",
+      "date": "2026-11-23",
+      "description": "v 1.0"
+    },
     {
       "title": "Start Here: The Chemistry Behind What Comes Next",
       "url": "https://polymerist.substack.com/p/start-here-the-chemistry-behind-what",
@@ -68,12 +74,6 @@
       "url": "https://polymerist.substack.com/p/searching-for-spice",
       "date": "2025-04-05",
       "description": "The next industrial revolution will depend on unlocking new resources or making the ones we have now more useful."
-    },
-    {
-      "title": "The Decline of Industrial American Science",
-      "url": "https://polymerist.substack.com/p/the-decline-of-industrial-american",
-      "date": "2025-03-22",
-      "description": "Maybe less decline and more of a course change?"
     }
   ]
 }
