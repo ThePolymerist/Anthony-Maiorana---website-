@@ -80,7 +80,8 @@ async function verifyToken(token, env, hostname, verifyRequest) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token }),
-    redirect: 'error',
+    // Fail closed on 3xx without forwarding the secret, including on older Workers runtimes.
+    redirect: 'manual',
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) {

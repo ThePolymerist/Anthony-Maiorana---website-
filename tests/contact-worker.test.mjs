@@ -35,6 +35,7 @@ function fixtures() {
     EMAIL: { send: async message => sent.push(message) },
   };
   const verify = async (url, options) => {
+    assert.equal(options.redirect, 'manual');
     verifications.push([url, JSON.parse(options.body)]);
     return Response.json({ success: true, hostname: new URL(origin).hostname, action: contactAction });
   };
@@ -165,8 +166,12 @@ const runtime = new Miniflare(convertV4MiniflareOptions({
       }
       export default {
         fetch(request, env) {
-          return handleContact(request, { ...env, EMAIL: { send: async () => {} } }, async () =>
-            Response.json({ success: true, hostname: 'anthonymaiorana.com', action: 'website_contact' }));
+          return handleContact(request, { ...env, EMAIL: { send: async () => {} } }, async (url, options) => {
+            // Construct a real Workers Request to validate Siteverify fetch options in the runtime.
+            const verification = new Request(url, options);
+            if (verification.redirect !== 'manual') return new Response(null, { status: 502 });
+            return Response.json({ success: true, hostname: 'anthonymaiorana.com', action: 'website_contact' });
+          });
         },
       };
     ` },
