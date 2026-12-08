@@ -83,10 +83,15 @@ async function verifyToken(token, env, hostname, verifyRequest) {
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) throw new Error('Verification service unavailable');
+  if (!response.ok) {
+    console.error('Contact Siteverify returned HTTP', response.status);
+    throw new Error('Verification service unavailable');
+  }
   const result = await response.json();
-  if (['internal-error', 'missing-input-secret', 'invalid-input-secret']
-    .some(code => result['error-codes']?.includes(code))) {
+  const serviceError = ['internal-error', 'missing-input-secret', 'invalid-input-secret']
+    .find(code => result['error-codes']?.includes(code));
+  if (serviceError) {
+    console.error('Contact Siteverify error', serviceError);
     throw new Error('Verification service unavailable');
   }
   return result.success === true && result.hostname === hostname && result.action === contactAction;
@@ -102,7 +107,7 @@ async function hashedIP(ip, secret) {
   return hex(digest);
 }
 
-export async function handleContact(request, env, verifyRequest = fetch) {
+export async function handleContact(request, env, verifyRequest = (url, options) => fetch(url, options)) {
   const { pathname, search } = new URL(request.url);
   if (pathname !== '/submit' || search) return respond(404, null, 'not_found');
 
@@ -135,24 +140,29 @@ export async function handleContact(request, env, verifyRequest = fetch) {
 
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip || !env.TURNSTILE_SECRET || !env.CONTACT_TO || !env.CONTACT_FROM || !env.RATE_KEY) {
+    console.error(ip ? 'Contact Worker configuration unavailable' : 'Contact Worker IP header unavailable');
     return respond(503, origin, 'unavailable');
   }
 
+  let stage = 'Turnstile verification';
   try {
     if (!await verifyToken(inquiry.token, env, new URL(origin).hostname, verifyRequest)) {
       return respond(400, origin, 'verification');
     }
 
+    stage = 'replay protection';
     // Siteverify redemption can take time to propagate. Reserve each token globally before sending.
     const tokenDigest = hex(await crypto.subtle.digest('SHA-256', encoder.encode(inquiry.token)));
     if (!await env.GUARD.getByName('token:' + tokenDigest).claimToken()) {
       return respond(400, origin, 'verification');
     }
 
+    stage = 'rate limit';
     const ipDigest = await hashedIP(ip, env.RATE_KEY);
     const retryAfter = await env.GUARD.getByName('ip:' + ipDigest).takeSubmission();
     if (retryAfter) return respond(429, origin, 'limited', { 'Retry-After': String(retryAfter) });
 
+    stage = 'email sending';
     await env.EMAIL.send({
       from: { email: env.CONTACT_FROM, name: 'AnthonyMaiorana.com' },
       to: env.CONTACT_TO,
@@ -167,7 +177,9 @@ export async function handleContact(request, env, verifyRequest = fetch) {
       ].join('\n'),
     });
     return respond(200, origin);
-  } catch {
+  } catch (error) {
+    const code = typeof error?.code === 'string' && /^E_[A-Z_]{2,40}$/.test(error.code) ? error.code : undefined;
+    console.error('Contact Worker failed', stage, code ?? '');
     return respond(503, origin, 'unavailable');
   }
 }
