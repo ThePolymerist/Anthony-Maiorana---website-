@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "anthony-maiorana-contact",
+  "main": "./worker.mjs",
+  "compatibility_date": "2026-11-12",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "routes": [
+    { "pattern": "contact-api.anthonymaiorana.com", "custom_domain": true }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": ["https://anthonymaiorana.com"],
+    "CONTACT_FROM": "no-reply@contact-mail.anthonymaiorana.com"
+  },
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["no-reply@contact-mail.anthonymaiorana.com"] }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "GUARD", "class_name": "ContactGuard" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ContactGuard"] }
+  ]
+}

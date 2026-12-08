@@ -10,3 +10,6 @@ dist/
 qa/
 *.tar.gz
 *.zip
+
+.dev.vars
+.dev.vars.*
